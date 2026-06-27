@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billiards: For Daniella </title>
+    <style>
+        :root {
+            --bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --text: #f0fdf4; 
+            --accent: #bae6fd; 
+            --yes-glow: #38bdf8; 
+            --table-green: #0f3d30; 
+            --felt-border: #2e180d; 
+            --no-btn: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 440px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            position: relative;
+            z-index: 1;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+            color: var(--accent);
+            text-align: left;
+            margin-top: 0;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .sweet-greeting {
+            font-size: 0.95rem;
+            color: var(--yes-glow);
+            text-align: left;
+            margin-bottom: 15px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--yes-glow);
+            margin-bottom: 10px;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        #pool-canvas-container {
+            width: 100%;
+            background: var(--felt-border);
+            border-radius: 16px;
+            padding: 12px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        canvas#tableCanvas {
+            display: block;
+            background: var(--table-green);
+            border-radius: 6px;
+            width: 100%;
+            height: auto;
+            touch-action: none;
+            cursor: crosshair;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+        }
+
+        /* Running Choice Overlays Layout */
+        #game-popup {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: calc(100% - 24px);
+            height: calc(100% - 24px);
+            background: rgba(9, 13, 22, 0.96);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            box-sizing: border-box;
+            border-radius: 6px;
+            z-index: 20;
+        }
+
+        .popup-text {
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .popup-btn-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            position: relative;
+            min-height: 50px;
+        }
+
+        .action-btn {
+            padding: 10px 28px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .yes-choice {
+            background: var(--yes-glow);
+            color: #0f172a;
+            box-shadow: 0 0 12px var(--yes-glow);
+        }
+
+        .no-choice {
+            background: var(--no-btn);
+            color: white;
+            position: absolute;
+            right: 40px;
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+        }
+
+        .apology-text {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+            text-align: left;
+            margin-top: 15px;
+        }
+
+        #final-screen {
+            display: none;
+        }
+
+        .victory-banner {
+            background: rgba(56, 189, 248, 0.1);
+            border: 2px dashed var(--yes-glow);
+            color: var(--yes-glow);
+            font-weight: bold;
+            padding: 10px;
+            text-align: center;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            text-transform: uppercase;
+        }
+
+        .bouquet {
+            font-size: 5rem;
+            display: inline-block;
+            margin-top: 15px;
+            animation: float 3s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="card" id="main-card">
+    <div id="game-screen">
+        <h1>TRICK SHOT POOL</h1>
+        <p class="sweet-greeting">Drag back from the White Cue Ball to aim your pool stick, then release to shoot! Pocket the 💙 ball ! 💫</p>
+        
+        <div id="hud">
+            <div>TARGET: POCKET THE HEART</div>
+            <div>ATTEMPTS: <span id="ammo-val">4</span></div>
+        </div>
+
+        <div id="pool-canvas-container">
+            <canvas id="tableCanvas" width="400" height="240"></canvas>
+
+            <!-- Choice popups overlaying the felt directly -->
+            <div id="game-popup">
+                <div class="popup-text" id="popup-msg">Scratch...</div>
+                <div class="popup-btn-container">
+                    <button class="action-btn yes-choice" onclick="handleYesDecision()">YES</button>
+                    <button class="action-btn no-choice" id="no-btn" onmouseover="teleportNoButton()" onclick="teleportNoButton()">NO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Reconciled View Screen -->
+    <div id="final-screen">
+        <div class="victory-banner">Nice Shot! 🎱</div>
+        <h1>For Daniella ✨</h1>
+        <div class="apology-text">
+            I’m so deeply sorry for what I did. Seeing you upset is the last thing I ever wanted, because your peace and happiness matter so much to me. I promise to listen better and protect your feelings from here on out.
+            <br><br>
+            <b style="color: var(--yes-glow); font-size: 1.2rem; display: block; text-align: center;">Are we good? 😉💙</b>
+        </div>
+        <span class="bouquet">💐</span>
+    </div>
+</div>
+
+<audio id="bgMusic" loop preload="auto"></audio>
+
+<script>
+    let gameActive = true;
+    let musicStarted = false;
+    let clickCount = 0;
+    let attempts = 4;
+    let loopId;
+
+    const canvas = document.getElementById('tableCanvas');
+    const ctx = canvas.getContext('2d');
+    const ammoVal = document.getElementById('ammo-val');
+    const noBtn = document.getElementById('no-btn');
+    const mainCard = document.getElementById('main-card');
+
+    let cueBall = { x: 100, y: 120, vx: 0, vy: 0, radius: 10, color: '#ffffff' };
+    let heartBall = { x: 280, y: 120, vx: 0, vy: 0, radius: 10, color: '#38bdf8' };
+    
+    const pockets = [
+        { x: 14, y: 14 }, { x: 386, y: 14 },
+        { x: 14, y: 226 }, { x: 386, y: 226 }
+    ];
+    
+    let isAiming = false;
+    let aimPointer = { x: 0, y: 0 };
+
+    const yearningMessages = [
+        "Please, Daniella.... my days just don't feel the same without you around. You bring so much light into my life. 🥺💙",
+        "I'm so sorry if I hurt you. Your presence means everything to me, and I genuinely feel so lost when we aren't okay. 😭",
+        "I promise to listen better, understand deeper, and protect your feelings. Please don't close your heart to me? 💔",
+        "Every sweet memory we share keeps running through my mind. I miss you more than words can say. Let me make it up to you? 🧸✨",
+        "I'm keeping my arms wide open, hoping you'll give me another chance. You are far too important to lose, Daniella. Please? 🙏🤍"
+    ];
+
+    function resetBalls() {
+        cueBall.x = 100; cueBall.y = 120; cueBall.vx = 0; cueBall.vy = 0;
+        heartBall.x = 280; heartBall.y = 120; heartBall.vx = 0; heartBall.vy = 0;
+    }
+
+    function playMusic() {
+        if (!musicStarted) {
+            const music = document.getElementById('bgMusic');
+            music.src = "https://pub-c5e31b5cdafb419a96a69d345520c4a7.r2.dev/Justin%20Bieber%20-%20One%20Less%20Lonely%20Girl.mp3";
+            music.volume = 0.4; 
+            music.play().catch(e => console.log(e));
+            musicStarted = true;
+        }
+    }
+
+    function getMouseCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    canvas.addEventListener('mousedown', startAiming);
+    canvas.addEventListener('mousemove', drawAiming);
+    window.addEventListener('mouseup', releaseCueStrike);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startAiming(e); }, {passive: false});
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); drawAiming(e); }, {passive: false});
+    window.addEventListener('touchend', releaseCueStrike);
+
+    function startAiming(e) {
+        if (!gameActive || cueBall.vx !== 0 || cueBall.vy !== 0 || heartBall.vx !== 0 || heartBall.vy !== 0) return;
+        playMusic();
+        
+        const pos = getMouseCoords(e);
+        let distToCue = Math.sqrt((pos.x - cueBall.x)**2 + (pos.y - cueBall.y)**2);
+        
+        if (distToCue < 35) {
+            isAiming = true;
+            aimPointer = pos;
+        }
+    }
+
+    function drawAiming(e) {
+        if (!isAiming) return;
+        aimPointer = getMouseCoords(e);
+    }
+
+    function releaseCueStrike() {
+        if (!isAiming) return;
+        isAiming = false;
+
+        let dx = cueBall.x - aimPointer.x;
+        let dy = cueBall.y - aimPointer.y;
+        
+        cueBall.vx = dx * 0.12;
+        cueBall.vy = dy * 0.12;
+
+        attempts--;
+        ammoVal.textContent = attempts;
+    }
+
+    function runTableTicksLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#050b08';
+        pockets.forEach(p => {
+            ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (gameActive) {
+            cueBall.x += cueBall.vx; cueBall.y += cueBall.vy;
+            heartBall.x += heartBall.vx; heartBall.y += heartBall.vy;
+
+            cueBall.vx *= 0.985; cueBall.vy *= 0.985;
+            heartBall.vx *= 0.985; heartBall.vy *= 0.985;
+
+            if (Math.abs(cueBall.vx) < 0.04 && Math.abs(cueBall.vy) < 0.04) { cueBall.vx = 0; cueBall.vy = 0; }
+            if (Math.abs(heartBall.vx) < 0.04 && Math.abs(heartBall.vy) < 0.04) { heartBall.vx = 0; heartBall.vy = 0; }
+
+            [cueBall, heartBall].forEach(b => {
+                if (b.x < b.radius + 4) { b.x = b.radius + 4; b.vx *= -1; }
+                if (b.x > canvas.width - b.radius - 4) { b.x = canvas.width - b.radius - 4; b.vx *= -1; }
+                if (b.y < b.radius + 4) { b.y = b.radius + 4; b.vy *= -1; }
+                if (b.y > canvas.height - b.radius - 4) { b.y = canvas.height - b.radius - 4; b.vy *= -1; }
+            });
+
+            let dx = heartBall.x - cueBall.x;
+            let dy = heartBall.y - cueBall.y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < (cueBall.radius + heartBall.radius)) {
+                let nx = dx / distance; let ny = dy / distance;
+                let kx = cueBall.vx - heartBall.vx; let ky = cueBall.vy - heartBall.vy;
+                let p = nx * kx + ny * ky;
+
+                if (p > 0) {
+                    cueBall.vx -= p * nx; cueBall.vy -= p * ny;
+                    heartBall.vx += p * nx; heartBall.vy += p * ny;
+                }
+            }
+
+            pockets.forEach(p => {
+                let hDist = Math.sqrt((heartBall.x - p.x)**2 + (heartBall.y - p.y)**2);
+                if (hDist < 15) triggerBilliardsPrompt(true); // Direct Win Question Phase
+
+                let cDist = Math.sqrt((cueBall.x - p.x)**2 + (cueBall.y - p.y)**2);
+                if (cDist < 15 && (cueBall.vx !== 0 || cueBall.vy !== 0)) triggerBilliardsPrompt(false); // Scratch Question Phase
+            });
+
+            if (attempts <= 0 && cueBall.vx === 0 && cueBall.vy === 0 && heartBall.vx === 0 && heartBall.vy === 0) {
+                triggerBilliardsPrompt(false);
+            }
+        }
+
+        // Draw Game Assets
+        ctx.fillStyle = cueBall.color;
+        ctx.beginPath(); ctx.arc(cueBall.x, cueBall.y, cueBall.radius, 0, Math.PI * 2); ctx.fill();
+        
+        ctx.fillStyle = heartBall.color;
+        ctx.beginPath(); ctx.arc(heartBall.x, heartBall.y, heartBall.radius, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💙', heartBall.x, heartBall.y);
+
+        if (isAiming) {
+            let dx = cueBall.x - aimPointer.x;
+            let dy = cueBall.y - aimPointer.y;
+            let angle = Math.atan2(dy, dx);
+            let dist = Math.sqrt(dx * dx + dy * dy);
+            let stickOffset = Math.min(dist, 60); 
+
+            ctx.save();
+            ctx.translate(cueBall.x, cueBall.y);
+            ctx.rotate(angle);
+
+            let stickLength = 140;
+            let stickStart = -stickOffset - 12;
+
+            ctx.fillStyle = '#d7a15c'; 
+            ctx.fillRect(stickStart - stickLength, -2.5, stickLength - 15, 5);
+            ctx.fillStyle = '#4a2c11';
+            ctx.fillRect(stickStart - stickLength, -3, 40, 6);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(stickStart - 15, -1.5, 12, 3);
+            ctx.fillStyle = '#1e3a4c';
+            ctx.fillRect(stickStart - 3, -1.5, 3, 3);
+
+            ctx.restore();
+        }
+
+        loopId = requestAnimationFrame(runTableTicksLoop);
+    }
+
+    // Displays the "Are We Good?" screen with the moving NO button overlaying the table
+    function triggerBilliardsPrompt(isDirectWin) {
+        gameActive = false;
+        cueBall.vx = 0; cueBall.vy = 0; heartBall.vx = 0; heartBall.vy = 0;
+
+        const popup = document.getElementById('game-popup');
+        const popupMsg = document.getElementById('popup-msg');
+        
+        // Reset the NO button back inside the popup box safely initially
+        noBtn.style.position = 'absolute';
+        noBtn.style.right = '40px';
+        noBtn.style.top = 'unset';
+        noBtn.style.left = 'unset';
+
+        if (isDirectWin) {
+            popupMsg.innerHTML = `<span style="color:#38bdf8; font-weight:bold; display:block; margin-bottom:8px;">🎱 INCREDIBLE SHOT!</span>
+                                  You cleared the table perfectly! Now there's just one final question... <br><br><b style="color:var(--yes-glow); font-size:1.05rem;">Are we good? 🥺💙</b>`;
+        } else {
+            let msgIndex = clickCount % yearningMessages.length;
+            popupMsg.innerHTML = `<span style="color:#ef4444; font-weight:bold; display:block; margin-bottom:8px;">⚠️ TABLE FOUL / SCRATCH!</span>` + 
+                                 yearningMessages[msgIndex] + 
+                                 `<br><br><b style="color:var(--yes-glow); font-size:1.05rem;">Are we good?</b>`;
+            clickCount++;
+        }
+        
+        popup.style.display = 'flex';
+    }
+
+    // Evade script to force the NO choice away
+    function teleportNoButton() {
+        playMusic();
+        
+        const padding = 20;
+        const maxX = window.innerWidth - noBtn.offsetWidth - padding;
+        const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+
+        let randomX = Math.random() * maxX;
+        let randomY = Math.random() * maxY;
+
+        const cardRect = mainCard.getBoundingClientRect();
+        if (randomX > cardRect.left - 30 && randomX < cardRect.right + 30 &&
+            randomY > cardRect.top - 30 && randomY < cardRect.bottom + 30) {
+            randomY = randomY < cardRect.top ? randomY - 90 : randomY + 90;
+        }
+
+        noBtn.style.position = 'fixed';
+        noBtn.style.left = Math.max(padding, Math.min(randomX, maxX)) + 'px';
+        noBtn.style.top = Math.max(padding, Math.min(randomY, maxY)) + 'px';
+    }
+
+    function handleYesDecision() {
+        playMusic();
+        cancelAnimationFrame(loopId);
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('final-screen').style.display = 'block';
+        noBtn.style.display = 'none';
+        startConfetti();
+    }
+
+    resetBalls();
+    runTableTicksLoop();
+
+    /* Confetti Shower Engine */
+    let confettiParticles = [];
+    function startConfetti() {
+        const canvasC = document.getElementById('confetti-canvas');
+        const ctxC = canvasC.getContext('2d');
+        canvasC.width = window.innerWidth;
+        canvasC.height = window.innerHeight;
+
+        const colors = ['#38bdf8', '#bae6fd', '#93c5fd', '#ffffff'];
+        for (let i = 0; i < 150; i++) {
+            confettiParticles.push({
+                x: Math.random() * canvasC.width,
+                y: Math.random() * canvasC.height - canvasC.height,
+                radius: Math.random() * 4 + 3,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speed: Math.random() * 3 + 2,
+                rotation: Math.random() * 360,
+                rotationSpeed: Math.random() * 4 - 2
+            });
+        }
+
+        function update() {
+            ctxC.clearRect(0, 0, canvasC.width, canvasC.height);
+            confettiParticles.forEach((p) => {
+                p.y += p.speed; p.rotation += p.rotationSpeed;
+                ctxC.save(); ctxC.translate(p.x, p.y); ctxC.rotate((p.rotation * Math.PI) / 180);
+                ctxC.fillStyle = p.color; ctxC.fillRect(-p.radius, -p.radius, p.radius * 2, p.radius * 1.5);
+                ctxC.restore();
+            });
+            confettiParticles = confettiParticles.filter(p => p.y < canvasC.height);
+            if (confettiParticles.length > 0) requestAnimationFrame(update);
+        }
+        update();
+    }
+</script>
+
+</body>
+</html>
